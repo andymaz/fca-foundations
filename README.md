@@ -24,7 +24,7 @@ It is designed to help graduate students, researchers, and practitioners move se
 ## Quick Start
 
 ### 1. Run Notebooks Online (No Installation Required)
-Once published on GitHub, you can open the Jupyter notebooks directly in **Google Colab**:
+You can open the Jupyter notebooks directly in **Google Colab**:
 
 * **Chapter 5 (`lukasiewicz_tnorm.ipynb`):** [![Open In Colab](https://google.com)](https://google.com)
 * **Appendix B (`iris.ipynb`):** [![Open In Colab](https://google.com)](https://google.com)
@@ -32,13 +32,13 @@ Once published on GitHub, you can open the Jupyter notebooks directly in **Googl
 ### 2. Install Locally
 Clone the repository and set up a lightweight Python virtual environment (Python 3.10+ recommended):
 
-```bash
+
 git clone https://github.com
 cd fca-foundations
 python -m venv .venv
 source .venv/bin/activate        # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
+
 
 ---
 
@@ -51,8 +51,17 @@ Python 3.10, 3.11, or 3.12 is recommended. All core crisp algorithms (`NextClosu
 Scripts in `ch07_crisp_algorithms/draw_crisp_lattice/` export interactive HTML Hasse diagrams using `pyvis` alongside static image exports.
 
 **Can I cite this repository?**  
-If you use these implementations in your research, please cite the accompanying book:  
-*Andrei Majidian, Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms.*
+If you use these implementations in your research, please cite the accompanying book:
+
+
+@book{majidian_fca_foundations,
+  author    = {Majidian, Andrei},
+  title     = {Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks \& Algorithms},
+  publisher = {Springer},
+  year      = {2026}
+}
+
+*(Note: Update the publisher and year details as needed.)*
 
 ---
 
