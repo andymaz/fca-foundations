@@ -58,8 +58,8 @@ If you use these implementations in your research, please cite the accompanying 
 @book{majidian_fca_foundations,
   author    = {Majidian, Andrei},
   title     = {Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks \& Algorithms},
-  publisher = {Springer},
-  year      = {2026}
+  publisher = {},
+  year      = {}
 }
 
 *(Note: Update the publisher and year details as needed.)*
