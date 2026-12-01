@@ -2,7 +2,7 @@
 
 <img src="img/cover.png" align="right" width="220" alt="Book Cover"/>
 
-This repository contains the companion Python code, Jupyter notebooks, lattice visualisations, and empirical examples for the book ***Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms*** by Dr. Andrei Majidian.
+This repository contains the companion Python code, Jupyter notebooks, lattice visualisations, and empirical examples for the book ***Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms*** by Andrei Majidian.
 
 It is designed to help graduate students, researchers, and practitioners move seamlessly from the mathematical foundations of order theory and residuated lattices to practical, bit-parallel concept generation and data fuzzification.
 
