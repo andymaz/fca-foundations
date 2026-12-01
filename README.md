@@ -24,10 +24,10 @@ It is designed to help graduate students, researchers, and practitioners move se
 ## Quick Start
 
 ### 1. Run Notebooks Online (No Installation Required)
-You can open the Jupyter notebooks directly in **Google Colab**:
+Interactive cloud notebooks in **Google Colab** are currently under construction and will be available soon:
 
-* **Chapter 5 (`lukasiewicz_tnorm.ipynb`):** [![Open In Colab](https://google.com)](https://google.com)
-* **Appendix B (`iris.ipynb`):** [![Open In Colab](https://google.com)](https://google.com)
+* **Chapter 5 (`lukasiewicz_tnorm.ipynb`):** ![Under Construction](https://shields.io)
+* **Appendix B (`iris.ipynb`):** ![Under Construction](https://shields.io)
 
 ### 2. Install Locally
 Clone the repository and set up a lightweight Python virtual environment (Python 3.10+ recommended):
