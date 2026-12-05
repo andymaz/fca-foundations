@@ -1,6 +1,13 @@
 # Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms
 
+
+> **Status: work in progress.** This repository accompanies a book that
+> is still being written. Code, folder names and results may change.
+> *Last updated: December 2026.*
+
 <img src="img/cover.png" align="right" width="220" alt="Book Cover"/>
+
+
 
 This repository contains the companion Python code, Jupyter notebooks, lattice visualisations, and empirical examples for the book ***Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms*** by Andrei Majidian.
 
