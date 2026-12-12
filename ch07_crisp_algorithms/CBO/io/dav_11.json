@@ -1,0 +1,18 @@
+[
+  {
+    "ObjNames": ["w", "x", "y", "z"],
+    "Params": {
+      "ObjCount": 4,
+      "AttrCount": 4
+    },
+    "AttrNames": ["a", "b", "c", "d"]
+  },
+  {
+    "Data": [
+      {"Obj": 0, "Attrs": [0, 2]},
+      {"Obj": 1, "Attrs": [0, 3]},
+      {"Obj": 2, "Attrs": [1, 2]},
+      {"Obj": 3, "Attrs": [1, 3]}
+    ]
+  }
+]
