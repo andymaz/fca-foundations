@@ -180,7 +180,7 @@ if __name__ == "__main__":
     ctx = Context("../io/dav_11.csv")
     util = Util(ctx)
 
-    # Initialize CBO
+    # Initialize crisp
     cbo = CBO(util)
 
     # Initial concept: all objects
