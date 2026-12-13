@@ -68,4 +68,4 @@ def render_latviz_json(json_path, output_path="lattice.png", use_reduced_labels=
 
 if __name__ == "__main__":
     # Change extension to .svg or .pdf for vector book figures
-    render_latviz_json("diagram.json", "lattice.png", use_reduced_labels=True)
+    render_latviz_json("../json/diagram.json", "../img/lattice_2.png", use_reduced_labels=True)

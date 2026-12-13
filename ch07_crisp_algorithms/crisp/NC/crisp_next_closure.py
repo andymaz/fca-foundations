@@ -5,7 +5,8 @@ from util.concept import Concept
 
 class NextClosure:
     """
-    Crisp NextClosure algorithm using integer indexing.
+        Crisp NextClosure algorithm using integer indexing (Ganter, 1987; Ganter & Wille, 1999).
+        Enumerates all formal concepts in lectic order.
     """
 
     def __init__(self, util: Util):

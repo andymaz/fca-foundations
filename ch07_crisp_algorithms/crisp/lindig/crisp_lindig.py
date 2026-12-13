@@ -7,7 +7,8 @@ from util.concept import Concept
 
 class Lindig:
     """
-    Crisp Lindig algorithm (top-down version) using integer indexing.
+        Crisp Lindig algorithm (top-down variant) using integer indexing (Lindig, 2000).
+        Computes all formal concepts together with the covering links between neighbours.
     """
 
     def __init__(self, util: Util):

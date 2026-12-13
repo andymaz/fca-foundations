@@ -1,10 +1,8 @@
 import random
 import matplotlib
 matplotlib.use("Agg")
-import os
-from pathlib import Path
 import matplotlib.pyplot as plt
-from crisp_cbo import CBO
+from cbo.crisp_cbo import CBO
 from context.table import Context
 from util.util import Util
 
@@ -174,24 +172,23 @@ def unpack_concept(c):
         return collections[0], collections[1]
     raise AttributeError(f"Cannot find extent/intent on Concept: {vars(c)}")
 
-
 if __name__ == "__main__":
-    # Load crisp context from CSV
+    # Initialise formal context and derivation operators
     ctx = Context("../io/dav_11.csv")
     util = Util(ctx)
 
-    # Initialize crisp
+    # Initialise Close-by-One
     cbo = CBO(util)
 
-    # Initial concept: all objects
+    # Start recursion from the supremum concept (G, G↑)
     extent = cbo.obj
     intent = util.up_arrow(extent)
 
     # Generate all formal concepts
     cbo.generate_from(extent, intent, 0)
 
-    # Convert Concept objects to (extent, intent) tuples and draw
+    # Convert Concept objects to (extent, intent) pairs and draw the lattice
     pairs = [unpack_concept(c) for c in cbo.get_concepts()]
-    out_file = Path(__file__).with_name("lattice.png")
-    _ = draw_lattice(pairs, util.obj_names, util.attrib_names, out_file)
-    print("Saved to:", out_file)
+    _ = draw_lattice(pairs, util.obj_names, util.attrib_names, "../img/lattice.png")
+
+

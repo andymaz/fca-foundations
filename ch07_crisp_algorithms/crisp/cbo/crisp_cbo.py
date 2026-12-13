@@ -4,7 +4,8 @@ from util.concept import Concept
 
 class CBO:
     """
-    Crisp Close-by-One (CbO) algorithm using integer indexing.
+        Crisp Close-by-One (CbO) algorithm using integer indexing (Kuznetsov, 1993).
+        Generates all formal concepts depth-first by means of a canonicity test.
     """
 
     def __init__(self, util: Util):
