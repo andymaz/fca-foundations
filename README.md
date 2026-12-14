@@ -1,9 +1,6 @@
-<div align="left">
-  <h1 style="margin-bottom: 2px;">Foundations of Formal Concept Analysis</h1>
-  <h3 style="margin-top: 0px;">Crisp and Fuzzy Frameworks & Algorithms</h3>
+<div>
+  <h3>Foundations of Formal Concept Analysis:<br><sub>Crisp and Fuzzy Frameworks & Algorithms</sub></h3>
 </div>
-
-
 
 
 > **Status: work in progress.** This repository accompanies a book that
