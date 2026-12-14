@@ -1,8 +1,0 @@
-continuing work on my crisp Python repository for Chapter 7 of my FCA book (targeting PhD students, light British English comments).
-Where I'm at:
-• I've implemented and verified NC/crisp_next_closure.py, cbo/crisp_cbo.py, and lindig/crisp_lindig.py on top of my context/table.py, util/concept.py, and util/util.py.
-• I'm keeping both the set-based and bit-parallel versions in this single repository so Context, Concept, io/, and drawing/ remain shared.
-• For visualisation, I'm keeping drawing/draw_lattice.py and moving display.py into drawing/ (with diagram.json in io/).
-Today's plan:
-• I'm moving on to the bit-parallel implementations from Section 6 (util/bp_util.py for Algorithm 5, followed by bp_next_closure.py, bp_cbo.py, and bp_lindig.py), decoding bitmasks back into Concept objects so my existing lattice drawing tools work directly.
-• I'll paste each file as I write it for you to review against the chapter's LaTeX definitions and check for any edge cases.
