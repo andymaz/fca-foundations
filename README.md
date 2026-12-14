@@ -24,10 +24,11 @@ It is designed to help graduate students, researchers, and practitioners move fr
 | Book Chapter / Appendix | Folder | Contents & Key Algorithms |
 | :--- | :--- | :--- |
 | **Chapter 5: Fuzzy Logic** | [`ch05_fuzzy_logic/`](ch05_fuzzy_logic/) | Interactive notebooks and visualisations for fuzzy sets, complements, unions/intersections, and t-norms (Łukasiewicz, Gödel, product). |
-| **Chapter 7: FCA Algorithms** | [`ch07_crisp_algorithms/`](ch07_crisp_algorithms/) | Reference implementations of **NextClosure** (including bit-parallel encoding), **Close-by-One (CbO)**, **Lindig's algorithm**, and interactive concept lattice rendering (`pyvis`). |
+| **Chapter 7: FCA Algorithms** | [`ch07_crisp_algorithms/`](ch07_crisp_algorithms/) | Reference implementations of **NextClosure** (with bit-parallel encoding), **Close-by-One (CbO)**, **Lindig's algorithm**, and interactive concept lattice visualisations (`pyvis`). |
 | **Chapter 8: Fuzzy FCA Algorithms** | [`ch08_fuzzy_algorithms/`](ch08_fuzzy_algorithms/) | Graded concept-generation implementations (**Fuzzy NextClosure**, **Fuzzy CbO**, **Fuzzy Lindig**, and bit-parallel lookup tables). |
 | **Chapter 10: A Case Study: From Measurements to Interpretation** | [`ch10_wine_case_study/`](ch10_wine_case_study/) | Reproducible end-to-end case study from raw chemical measurements to interpretation (`wine_case_study.py`). |
 | **Appendix B: Attribute Fuzzification and Lattice Reduction** | [`appB_iris_fuzzification/`](appB_iris_fuzzification/) | Walkthrough on the Iris dataset: membership function design, graded taxonomy generation, and prototype lattice reduction. |
+
 
 ---
 
