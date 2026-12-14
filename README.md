@@ -7,15 +7,13 @@
 > is still being written. Code, folder names and results may change.
 > *Last updated: December 2026.*
 
-<img src="img/cover.png" align="right" width="220" alt="Book Cover"/>
-
-
-
 This repository contains the companion Python code, Jupyter notebooks, lattice visualisations, and empirical examples for the book ***Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms*** by Andrei Majidian.
 
 It is designed to help graduate students, researchers, and practitioners move from the mathematical foundations of order theory and residuated lattices to practical, bit-parallel concept generation and data fuzzification.
 
-<br clear="right"/>
+<p align="center">
+  <img src="img/cover.png" width="220" alt="Book Cover"/>
+</p>
 
 ---
 
@@ -39,7 +37,7 @@ It is designed to help graduate students, researchers, and practitioners move fr
 Clone the repository and set up a lightweight Python virtual environment (Python 3.10+ recommended):
 
 ```bash
-git clone https://github.com/andymaz/fca-foundations.git
+git clone https://github.com
 cd fca-foundations
 python -m venv .venv
 source .venv/bin/activate        # On Windows: .venv\Scripts\activate
