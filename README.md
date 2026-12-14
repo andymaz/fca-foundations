@@ -1,4 +1,4 @@
-# Foundations of Formal Concept Analysis: \\ Crisp and Fuzzy Frameworks & Algorithms
+# Foundations of Formal Concept Analysis:<br>Crisp and Fuzzy Frameworks & Algorithms
 
 
 > **Status: work in progress.** This repository accompanies a book that
