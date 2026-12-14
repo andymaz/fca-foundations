@@ -1,6 +1,6 @@
 <div>
-  <big>Foundations of Formal Concept Analysis:</big><br>
-  <sub>Crisp and Fuzzy Frameworks & Algorithms</sub>
+  <strong><big><big><big>Foundations of Formal Concept Analysis:</big></big></strong><br>
+  <sub></big>Crisp and Fuzzy Frameworks & Algorithms</big></sub>
 </div>
 
 
