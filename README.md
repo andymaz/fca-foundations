@@ -12,7 +12,7 @@ This repository contains the companion Python code, Jupyter notebooks, lattice v
 It is designed to help graduate students, researchers, and practitioners move from the mathematical foundations of order theory and residuated lattices to practical, bit-parallel concept generation and data fuzzification.
 
 <p align="center">
-  <img src="img/cover.png" width="220" alt="Book Cover"/>
+  <img src="img/cover.png" width="420" alt="Book Cover"/>
 </p>
 
 ---
@@ -70,14 +70,14 @@ Scripts in `ch07_crisp_algorithms/draw_crisp_lattice/` export interactive HTML H
 **Can I cite this repository?**  
 If you use these implementations in your research or teaching, please cite the accompanying book:
 
-```bibtex
+
 @unpublished{majidian_fca_foundations,
   author = {Majidian, Andrei},
   title  = {Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks \& Algorithms},
   year   = {2026},
   note   = {Manuscript. Companion code: https://github.com/andymaz/fca-foundations}
 }
-```
+
 
 ---
 
