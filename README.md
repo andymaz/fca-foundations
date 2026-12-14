@@ -1,7 +1,8 @@
-<div>
-  <strong><big><big><big><big><big>Foundations of Formal Concept Analysis</big></big></big></big></strong><br>
-  <sub><big><big><big>Crisp and Fuzzy Frameworks & Algorithms</big></big></big></sub>
+<div align="left">
+  <h1 style="margin-bottom: 2px;">Foundations of Formal Concept Analysis</h1>
+  <h3 style="margin-top: 0px;">Crisp and Fuzzy Frameworks & Algorithms</h3>
 </div>
+
 
 
 
