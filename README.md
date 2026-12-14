@@ -1,48 +1,61 @@
-<div>
-  <h2>Foundations of Formal Concept Analysis:<br><sub>Crisp and Fuzzy Frameworks & Algorithms</sub></h2>
-</div>
+# Foundations of Formal Concept Analysis
 
+### Crisp and Fuzzy Frameworks & Algorithms
 
-> **Status: work in progress.** This repository accompanies a book that
-> is still being written. Code, folder names and results may change.
+![Status](https://img.shields.io/badge/status-work%20in%20progress-orange)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+> **Status: work in progress.** This repository accompanies a book that is still being written. Code, folder names and results may change.
 > *Last updated: December 2026.*
 
-This repository contains the companion Python code, Jupyter notebooks, lattice visualisations, and empirical examples for the book ***Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms*** by Andrei Majidian.
+This is the companion repository for the book ***Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks & Algorithms*** by Andrei Majidian. It contains Python code, Jupyter notebooks, lattice visualisations and empirical examples.
 
-It is designed to help graduate students, researchers, and practitioners move from the mathematical foundations of order theory and residuated lattices to practical, bit-parallel concept generation and data fuzzification.
+It is designed to help graduate students, researchers and practitioners move from the mathematical foundations of order theory and residuated lattices to practical, bit-parallel concept generation and data fuzzification.
 
 <p align="center">
-  <img src="img/cover.png" width="420" alt="Book Cover"/>
+  <img src="img/cover.png" width="420" alt="Book cover"/>
 </p>
 
 ---
 
-## Repository Contents
+## Contents
 
-| Book Chapter / Appendix | Folder | Contents & Key Algorithms |
+- [Repository Structure](#repository-structure)
+- [Quick Start](#quick-start)
+- [FAQ](#faq)
+- [Citation](#citation)
+- [License](#license)
+
+---
+
+## Repository Structure
+
+| Chapter / Appendix | Folder | Contents and Key Algorithms |
 | :--- | :--- | :--- |
-| **Chapter 5: Fuzzy Logic** | [`ch05_fuzzy_logic/`](ch05_fuzzy_logic/) | Interactive notebooks and visualisations for fuzzy sets, complements, unions/intersections, and t-norms (Łukasiewicz, Gödel, product). |
-| **Chapter 7: FCA Algorithms** | [`ch07_crisp_algorithms/`](ch07_crisp_algorithms/) | Reference implementations of **NextClosure** (set-based and bit-parallel), **Close-by-One (CbO)**, **Lindig's algorithm**, and interactive concept lattice visualisations (`pyvis`). |
-| **Chapter 8: Fuzzy FCA Algorithms** | [`ch08_fuzzy_algorithms/`](ch08_fuzzy_algorithms/) | Graded concept-generation implementations (**Fuzzy NextClosure**, **Fuzzy CbO**, **Fuzzy Lindig**, and bit-parallel lookup tables). |
-| **Chapter 10: A Case Study: From Measurements to Interpretation** | [`ch10_wine_case_study/`](ch10_wine_case_study/) | Reproducible end-to-end case study from raw chemical measurements to interpretation (`wine_case_study.py`). |
-| **Appendix B: Attribute Fuzzification and Lattice Reduction** | [`appB_iris_fuzzification/`](appB_iris_fuzzification/) | Walkthrough on the Iris dataset: membership function design, graded taxonomy generation, and prototype lattice reduction. |
-
+| **Chapter 5**<br>Fuzzy Logic | [`ch05_fuzzy_logic/`](ch05_fuzzy_logic/) | Interactive notebooks and visualisations for fuzzy sets, complements, unions and intersections, and t-norms (Łukasiewicz, Gödel, product). |
+| **Chapter 7**<br>FCA Algorithms | [`ch07_crisp_algorithms/`](ch07_crisp_algorithms/) | Reference implementations of **NextClosure** (set-based and bit-parallel), **Close-by-One (CbO)** and **Lindig's algorithm**, with interactive concept lattice visualisations (`pyvis`). |
+| **Chapter 8**<br>Fuzzy FCA Algorithms | [`ch08_fuzzy_algorithms/`](ch08_fuzzy_algorithms/) | Graded concept-generation implementations: **Fuzzy NextClosure**, **Fuzzy CbO**, **Fuzzy Lindig** and bit-parallel lookup tables. |
+| **Chapter 10**<br>A Case Study: From Measurements to Interpretation | [`ch10_wine_case_study/`](ch10_wine_case_study/) | Reproducible end-to-end case study from raw chemical measurements to interpretation (`wine_case_study.py`). |
+| **Appendix B**<br>Attribute Fuzzification and Lattice Reduction | [`appB_iris_fuzzification/`](appB_iris_fuzzification/) | Walkthrough on the Iris dataset: membership function design, graded taxonomy generation and prototype lattice reduction. |
 
 ---
 
 ## Quick Start
 
-### 1. Install Locally
+### Local Installation
 
 Clone the repository and set up a lightweight Python virtual environment (Python 3.10+ recommended):
 
 ```bash
-git clone https://github.com
+git clone https://github.com/andymaz/fca-foundations.git
 cd fca-foundations
 python -m venv .venv
 source .venv/bin/activate        # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+### Reproducing the Case Study
 
 To reproduce the Chapter 10 wine case study (with a fixed random seed):
 
@@ -50,34 +63,42 @@ To reproduce the Chapter 10 wine case study (with a fixed random seed):
 python ch10_wine_case_study/wine_case_study.py
 ```
 
-### 2. Run Notebooks Online
+### Online Notebooks
 
 Interactive notebooks for **Google Colab** are being prepared:
 
-* **Chapter 5** (`lukasiewicz_tnorm.ipynb`): in preparation
-* **Appendix B** (`iris.ipynb`): in preparation
+| Section | Notebook | Status |
+| :--- | :--- | :--- |
+| Chapter 5 | `lukasiewicz_tnorm.ipynb` | In preparation |
+| Appendix B | `iris.ipynb` | In preparation |
 
 ---
 
 ## FAQ
 
-**Which Python version should I use?**  
-Python 3.10, 3.11, or 3.12 is recommended. The core crisp algorithms (`NextClosure`, `CbO`, `Lindig`) use standard Python data structures with minimal external dependencies.
+**Which Python version should I use?**
+Python 3.10, 3.11 or 3.12 is recommended. The core crisp algorithms (`NextClosure`, `CbO`, `Lindig`) use standard Python data structures with minimal external dependencies.
 
-**How do I visualise generated concept lattices?**  
-Scripts in `ch07_crisp_algorithms/draw_crisp_lattice/` export interactive HTML Hasse diagrams using `pyvis` alongside static image exports.
+**How do I visualise generated concept lattices?**
+Scripts in `ch07_crisp_algorithms/draw_crisp_lattice/` export interactive HTML Hasse diagrams using `pyvis`, alongside static image exports.
 
-**Can I cite this repository?**  
+**Can I cite this repository?**
+Yes. Please see [Citation](#citation).
+
+---
+
+## Citation
+
 If you use these implementations in your research or teaching, please cite the accompanying book:
 
-
+```bibtex
 @unpublished{majidian_fca_foundations,
   author = {Majidian, Andrei},
   title  = {Foundations of Formal Concept Analysis: Crisp and Fuzzy Frameworks \& Algorithms},
   year   = {2026},
   note   = {Manuscript. Companion code: https://github.com/andymaz/fca-foundations}
 }
-
+```
 
 ---
 
