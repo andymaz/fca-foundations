@@ -2,7 +2,7 @@ import random
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from cbo.crisp_cbo import CBO
+from set_based.cbo.crisp_cbo import CBO
 from context.table import Context
 from util.util import Util
 

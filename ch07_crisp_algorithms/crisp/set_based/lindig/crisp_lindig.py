@@ -81,7 +81,7 @@ class Lindig:
 
 if __name__ == "__main__":
     # Initialise formal context and derivation operators
-    ctx = Context("../io/dav_11.csv")
+    ctx = Context("../../io/dav_11.csv")
     util = Util(ctx)
 
     lindig = Lindig(util)
