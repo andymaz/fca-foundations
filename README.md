@@ -1,4 +1,4 @@
-# Foundations of Formal Concept Analysis<br><small>Crisp and Fuzzy Frameworks & Algorithms</small>
+# Foundations of Formal Concept Analysis<br><sub>Crisp and Fuzzy Frameworks & Algorithms</sub>
 
 
 
