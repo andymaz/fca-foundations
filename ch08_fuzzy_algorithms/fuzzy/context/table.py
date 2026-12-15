@@ -23,7 +23,7 @@ class Context:
 
     @staticmethod
     def read(infile):
-        """Reads context from a file and returns objects, attributes, and values."""
+        r"""Reads context from a file and returns objects, attributes, and values."""
         with open(infile, 'r', newline='', encoding='utf-8') as f:
             reader = csv.reader(f)
 

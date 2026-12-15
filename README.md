@@ -59,9 +59,9 @@ pip install -r requirements.txt
 
 To reproduce the Chapter 10 wine case study (with a fixed random seed):
 
-```bash
+
 python ch10_wine_case_study/wine_case_study.py
-```
+
 
 ### Online Notebooks
 
