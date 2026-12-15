@@ -63,7 +63,7 @@ class FuzzyNextClosure:
                     math.isclose(candidate_degrees[i], degrees[i], abs_tol=self.EPSILON)
                     for i in range(j)
                 )
-                and candidate_degrees[j] >= v_next - self.EPSILON
+                and candidate_degrees[j] > degrees[j] + self.EPSILON
             ):
                 return candidate, extent
 
