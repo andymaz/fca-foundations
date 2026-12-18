@@ -23,7 +23,6 @@ It is designed to help graduate students, researchers and practitioners move fro
 ![Status](https://shields.io)
 ![Python](https://shields.io)
 ![License](https://shields.io)
-
 ---
 
 ## Repository Structure
