@@ -2,9 +2,11 @@
 
 ### Crisp and Fuzzy Frameworks & Algorithms
 
-![Status](https://shields.io)
-![Python](https://shields.io)
-![License](https://shields.io)
+![Status](https://[DOMAIN]/badge/Status-Work%20in%20Progress-yellow)
+![Python](https://[DOMAIN]/badge/Python-3.10%2B-blue)
+![License](https://[DOMAIN]/badge/License-MIT-green)
+
+
 
 > **Status: work in progress.** This repository accompanies a book that is still being written. Code, folder names and results may change.
 > *Last updated: December 2026.*
