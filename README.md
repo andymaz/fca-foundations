@@ -17,13 +17,14 @@ It is designed to help graduate students, researchers and practitioners move fro
   <img src="img/cover.png" width="420" alt="Book cover"/>
 </p>
 
----
-
 ## Contents
+
 ![Status](https://shields.io)
 ![Python](https://shields.io)
 ![License](https://shields.io)
+
 ---
+
 
 ## Repository Structure
 
