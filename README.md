@@ -20,12 +20,9 @@ It is designed to help graduate students, researchers and practitioners move fro
 ---
 
 ## Contents
-
-- [Repository Structure](#repository-structure)
-- [Quick Start](#quick-start)
-- [FAQ](#faq)
-- [Citation](#citation)
-- [License](#license)
+![Status](https://shields.io)
+![Python](https://shields.io)
+![License](https://shields.io)
 
 ---
 
