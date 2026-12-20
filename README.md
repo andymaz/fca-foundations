@@ -37,6 +37,7 @@ It is designed to help graduate students, researchers and practitioners move fro
 | **Chapter 7**<br>FCA Algorithms | [`ch07_crisp_algorithms/`](ch07_crisp_algorithms/) | Reference implementations of **NextClosure** (set-based and bit-parallel), **Close-by-One (CbO)** and **Lindig's algorithm**, with interactive concept lattice visualisations (`pyvis`). |
 | **Chapter 8**<br>Fuzzy FCA Algorithms | [`ch08_fuzzy_algorithms/`](ch08_fuzzy_algorithms/) | Set-based and bit-parallel implementations of **Fuzzy NextClosure**, **Fuzzy Close-by-One (CbO)** and **Fuzzy Lindig's algorithm** over finite chains of residuated lattices (Łukasiewicz and Gödel), using $k$-bit unary (thermometer) degree encoding and precomputed derivation lookup tables. |
 | **Chapter 10**<br>A Case Study: From Measurements to Interpretation | [`ch10_wine_case_study/`](ch10_wine_case_study/) | Reproducible end-to-end case study from raw chemical measurements to interpretation (`wine_case_study.py`). |
+| **Chapter 11**<br>Level-Wise and Parallel Enumeration | [`ch11_crisp_dale/`](ch11_crisp_dale/) | Self-contained, bit-parallel implementations of **DALE**, a level-wise form of Close-by-One, and of its parallel form **P^DALE** (`dale.py`), with a runnable example on the book's running context. |
 | **Appendix B**<br>Attribute Fuzzification and Lattice Reduction | [`appB_iris_fuzzification/`](appB_iris_fuzzification/) | Walkthrough on the Iris dataset: membership function design, graded taxonomy generation and prototype lattice reduction. |
 
 ---
