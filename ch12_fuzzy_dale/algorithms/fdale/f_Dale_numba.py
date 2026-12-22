@@ -1,26 +1,26 @@
 """
 P^G-DALE: parallel enumeration (counting) of Goedel fuzzy concepts in rank space.
-Implements Algorithms 1-3 of fuzzyDale_v2.tex.
+Implements Algorithm 1 and Section 5 of the Goedel fuzzy concepts chapter (v3).
 
-Paper procedure                  Function in this file
+Chapter / Paper procedure        Function in this file
 -------------------------------  ----------------------------------------------
-ParallelDALE                     FuzzyDALE.execute
-  parallel loop over root seeds  gtce_parallel_decoupled_counts_{s,b}
+Parallel execution               FuzzyDALE.execute
+  root children generation       _gtce_root_children_{s,b}
+  parallel loop over subtrees    gtce_parallel_subtree_counts_{s,b}
 Explore                          _gtce_dfs_count_{s,b}
-CanonicalIntent                  gtce_decoupled_intent_and_check_{s,b}
-ExtentUpdate                     gtce_extent_from_prev_{s,b}
-IntentCoord                      gtce_intent_coord_{s,b}
+Prefix / pivot / suffix closure  gtce_step_closure_{s,b}
+Extent update (Lemma 2)          gtce_extent_from_prev_{s,b}
+Intent coordinate (Lemma 3)      gtce_intent_coord_{s,b}
 (full derivations)               gtce_extent_closure_full,
                                  gtce_intent_closure_full_{s,b}
 
 Suffix _s = scalar realisation, _b = bit-sliced realisation.
-Attributes and objects are numbered from 0 here (from 1 in the paper).
+Attributes and objects are numbered from 0 here (from 1 in the chapter).
 Ranks are 0..N, where N is the top truth value.
 
-skip_levels=False follows Algorithm 1 as written.
-skip_levels=True is the level-skipping variant, which is NOT yet in the paper:
-compute the pivot v first; all levels l..v give the same extent, so only v
-is tested and the loop continues at v + 1.
+Flags (for Exercise 7 benchmarks):
+  skip_levels=True   : Lemma 4 (level skipping: jump to y'(m_j) + 1)
+  stop_on_fail=True  : Lemma 5 (stopping: break out of m_j on prefix failure)
 """
 
 import time
@@ -32,8 +32,12 @@ from numba import njit, prange, set_parallel_chunksize
 from context.table import Context
 
 
-
 WORD = 64
+
+# Step closure return codes
+STATUS_PREFIX_FAIL = 0   # Prefix test failed (Lemma 5: abandon attribute m)
+STATUS_PIVOT_FAIL = 1    # Prefix passed, but pivot > lvl (only when skip_levels=False)
+STATUS_ACCEPT = 2        # Canonical step accepted
 
 
 # ----------------------------------------------------------------------------
@@ -91,33 +95,37 @@ def gtce_extent_from_prev_s(X_prev, m, lvl, R_T, N):
 
 
 @njit
-def gtce_decoupled_intent_and_check_s(X, R_T, M_size, N, Y_curr, m_idx, lvl, pivot):
+def gtce_step_closure_s(X, R_T, M_size, N, Y_curr, m_idx, lvl, skip_levels):
     """
-    CanonicalIntent_S. Pass pivot = -1 if the pivot has not been computed yet;
-    the stages then run in the paper's order (prefix, pivot, suffix).
-    Y_star is complete only when the first return value is True.
+    Compute y' = X^up from left to right and apply prefix/pivot tests.
+    Returns (status, Y_star, next_lvl).
     """
     Y_star = np.empty(M_size, dtype=np.int64)
 
-    for j in range(m_idx):                       # Stage 1: prefix
+    # 1. Prefix test (left to right; abort immediately on first mismatch)
+    for j in range(m_idx):
         v = gtce_intent_coord_s(X, R_T, j, N)
         if v != Y_curr[j]:
-            return False, Y_star
+            return STATUS_PREFIX_FAIL, Y_star, N + 1
         Y_star[j] = v
 
-    if pivot < 0:                                # Stage 2: pivot
-        pivot = gtce_intent_coord_s(X, R_T, m_idx, N)
-    if pivot != lvl:
-        return False, Y_star
-    Y_star[m_idx] = pivot
+    # 2. Pivot coordinate at m_idx
+    v_m = gtce_intent_coord_s(X, R_T, m_idx, N)
+    Y_star[m_idx] = v_m
 
-    for j in range(m_idx + 1, M_size):           # Stage 3: suffix
+    if not skip_levels and v_m != lvl:
+        return STATUS_PIVOT_FAIL, Y_star, lvl + 1
+
+    # 3. Suffix coordinates (only needed when the step is accepted)
+    for j in range(m_idx + 1, M_size):
         Y_star[j] = gtce_intent_coord_s(X, R_T, j, N)
-    return True, Y_star
+
+    return STATUS_ACCEPT, Y_star, v_m + 1
 
 
 @njit(nogil=True)
-def _gtce_dfs_count_s(k, X_curr, Y_curr, R_T, M_size, N, skip, max_concepts, curr_total):
+def _gtce_dfs_count_s(k, X_curr, Y_curr, R_T, M_size, N,
+                      skip_levels, stop_on_fail, max_concepts, curr_total):
     """Explore: count the canonical descendants of (X_curr, Y_curr)."""
     count = 0
     for m in range(k, M_size):
@@ -126,40 +134,71 @@ def _gtce_dfs_count_s(k, X_curr, Y_curr, R_T, M_size, N, skip, max_concepts, cur
             if curr_total + count >= max_concepts:
                 return count
             X_cand = gtce_extent_from_prev_s(X_curr, m, lvl, R_T, N)
-            test_lvl = lvl
-            pivot = -1
-            if skip:
-                pivot = gtce_intent_coord_s(X_cand, R_T, m, N)
-                test_lvl = pivot                 # pivot >= lvl by closure
-            ok, Y_star = gtce_decoupled_intent_and_check_s(
-                X_cand, R_T, M_size, N, Y_curr, m, test_lvl, pivot
+            status, Y_star, next_lvl = gtce_step_closure_s(
+                X_cand, R_T, M_size, N, Y_curr, m, lvl, skip_levels
             )
-            if ok:
+            if status == STATUS_ACCEPT:
                 count += 1
                 count += _gtce_dfs_count_s(
-                    m + 1, X_cand, Y_star, R_T, M_size, N, skip,
-                    max_concepts, curr_total + count
+                    m + 1, X_cand, Y_star, R_T, M_size, N,
+                    skip_levels, stop_on_fail, max_concepts, curr_total + count
                 )
-            lvl = test_lvl + 1
+                lvl = next_lvl
+            elif status == STATUS_PREFIX_FAIL and stop_on_fail:
+                break                            # Lemma 5: higher levels fail too
+            elif skip_levels:
+                # Lemma 4 holds after a failed prefix test too
+                lvl = gtce_intent_coord_s(X_cand, R_T, m, N) + 1
+            else:
+                lvl += 1
     return count
 
 
-@njit(parallel=True, nogil=True)
-def gtce_parallel_decoupled_counts_s(X_0, Y_0, seed_m, seed_l, R_T, M_size, N, skip, max_concepts):
-    """One parallel task per root seed; each task writes only its own counter."""
-    task_counts = np.zeros(seed_m.shape[0], dtype=np.int64)
-    for idx in prange(seed_m.shape[0]):
-        m = seed_m[idx]
-        lvl = seed_l[idx]
-        X_cand = gtce_extent_from_prev_s(X_0, m, lvl, R_T, N)
-        ok, Y_star = gtce_decoupled_intent_and_check_s(
-            X_cand, R_T, M_size, N, Y_0, m, lvl, -1
-        )
-        if ok:
-            sub = _gtce_dfs_count_s(
-                m + 1, X_cand, Y_star, R_T, M_size, N, skip, max_concepts, 1
+@njit
+def _gtce_root_children_s(X_0, Y_0, R_T, M_size, N, skip_levels, stop_on_fail):
+    """Generate accepted children of the root sequentially (Section 5)."""
+    max_children = M_size * N
+    child_X = np.empty((max_children, X_0.shape[0]), dtype=np.int64)
+    child_Y = np.empty((max_children, M_size), dtype=np.int64)
+    child_s = np.empty(max_children, dtype=np.int64)
+    n_children = 0
+
+    for m in range(M_size):
+        lvl = Y_0[m] + 1
+        while lvl <= N:
+            X_cand = gtce_extent_from_prev_s(X_0, m, lvl, R_T, N)
+            status, Y_star, next_lvl = gtce_step_closure_s(
+                X_cand, R_T, M_size, N, Y_0, m, lvl, skip_levels
             )
-            task_counts[idx] = 1 + sub
+            if status == STATUS_ACCEPT:
+                child_X[n_children] = X_cand
+                child_Y[n_children] = Y_star
+                child_s[n_children] = m + 1
+                n_children += 1
+                lvl = next_lvl
+            elif status == STATUS_PREFIX_FAIL and stop_on_fail:
+                break
+            elif skip_levels:
+                # Lemma 4 holds after a failed prefix test too
+                lvl = gtce_intent_coord_s(X_cand, R_T, m, N) + 1
+            else:
+                lvl += 1
+
+    return child_X[:n_children], child_Y[:n_children], child_s[:n_children]
+
+
+@njit(parallel=True, nogil=True)
+def gtce_parallel_subtree_counts_s(child_X, child_Y, child_s, R_T, M_size, N,
+                                     skip_levels, stop_on_fail, max_concepts):
+    """Explore each root child's subtree in parallel with no shared mutable state."""
+    n_tasks = child_s.shape[0]
+    task_counts = np.zeros(n_tasks, dtype=np.int64)
+    for idx in prange(n_tasks):
+        sub = _gtce_dfs_count_s(
+            child_s[idx], child_X[idx], child_Y[idx], R_T, M_size, N,
+            skip_levels, stop_on_fail, max_concepts, 1
+        )
+        task_counts[idx] = 1 + sub
     return task_counts
 
 
@@ -170,7 +209,7 @@ def gtce_parallel_decoupled_counts_s(X_0, Y_0, seed_m, seed_l, R_T, M_size, N, s
 # ----------------------------------------------------------------------------
 @njit
 def gtce_intent_coord_b(X, B, j, N):
-    """IntentCoord_B: form D = {g : x_g > R[g, j]}, then count layers containing D."""
+    """Derivation (Lemma 3): form D_j = {g : x_g > R[g, j]}, count layers containing D_j."""
     n_words = X.shape[1]
     D = np.zeros(n_words, dtype=np.uint64)
     for k in range(N):
@@ -195,7 +234,7 @@ def gtce_intent_closure_full_b(X, B, M_size, N):
 
 @njit
 def gtce_extent_from_prev_b(X_prev, m, lvl, B, N):
-    """ExtentUpdate_B: X_new^(k) = X_prev^(k) AND B_m^(min(k, lvl))."""
+    """ExtentUpdate (Lemma 2): X_new^(k) = X_prev^(k) AND B_m^(min(k, lvl))."""
     X_new = np.empty_like(X_prev)
     for k in range(N):
         b = min(k + 1, lvl) - 1
@@ -205,29 +244,31 @@ def gtce_extent_from_prev_b(X_prev, m, lvl, B, N):
 
 
 @njit
-def gtce_decoupled_intent_and_check_b(X, B, M_size, N, Y_curr, m_idx, lvl, pivot):
-    """CanonicalIntent_B (same contract as the scalar version)."""
+def gtce_step_closure_b(X, B, M_size, N, Y_curr, m_idx, lvl, skip_levels):
+    """Bit-sliced equivalent of gtce_step_closure_s."""
     Y_star = np.empty(M_size, dtype=np.int64)
 
     for j in range(m_idx):
         v = gtce_intent_coord_b(X, B, j, N)
         if v != Y_curr[j]:
-            return False, Y_star
+            return STATUS_PREFIX_FAIL, Y_star, N + 1
         Y_star[j] = v
 
-    if pivot < 0:
-        pivot = gtce_intent_coord_b(X, B, m_idx, N)
-    if pivot != lvl:
-        return False, Y_star
-    Y_star[m_idx] = pivot
+    v_m = gtce_intent_coord_b(X, B, m_idx, N)
+    Y_star[m_idx] = v_m
+
+    if not skip_levels and v_m != lvl:
+        return STATUS_PIVOT_FAIL, Y_star, lvl + 1
 
     for j in range(m_idx + 1, M_size):
         Y_star[j] = gtce_intent_coord_b(X, B, j, N)
-    return True, Y_star
+
+    return STATUS_ACCEPT, Y_star, v_m + 1
 
 
 @njit(nogil=True)
-def _gtce_dfs_count_b(k, X_curr, Y_curr, B, M_size, N, skip, max_concepts, curr_total):
+def _gtce_dfs_count_b(k, X_curr, Y_curr, B, M_size, N,
+                      skip_levels, stop_on_fail, max_concepts, curr_total):
     count = 0
     for m in range(k, M_size):
         lvl = Y_curr[m] + 1
@@ -235,39 +276,70 @@ def _gtce_dfs_count_b(k, X_curr, Y_curr, B, M_size, N, skip, max_concepts, curr_
             if curr_total + count >= max_concepts:
                 return count
             X_cand = gtce_extent_from_prev_b(X_curr, m, lvl, B, N)
-            test_lvl = lvl
-            pivot = -1
-            if skip:
-                pivot = gtce_intent_coord_b(X_cand, B, m, N)
-                test_lvl = pivot
-            ok, Y_star = gtce_decoupled_intent_and_check_b(
-                X_cand, B, M_size, N, Y_curr, m, test_lvl, pivot
+            status, Y_star, next_lvl = gtce_step_closure_b(
+                X_cand, B, M_size, N, Y_curr, m, lvl, skip_levels
             )
-            if ok:
+            if status == STATUS_ACCEPT:
                 count += 1
                 count += _gtce_dfs_count_b(
-                    m + 1, X_cand, Y_star, B, M_size, N, skip,
-                    max_concepts, curr_total + count
+                    m + 1, X_cand, Y_star, B, M_size, N,
+                    skip_levels, stop_on_fail, max_concepts, curr_total + count
                 )
-            lvl = test_lvl + 1
+                lvl = next_lvl
+            elif status == STATUS_PREFIX_FAIL and stop_on_fail:
+                break
+            elif skip_levels:
+                # Lemma 4 holds after a failed prefix test too
+                lvl = gtce_intent_coord_b(X_cand, B, m, N) + 1
+            else:
+                lvl += 1
     return count
 
 
-@njit(parallel=True, nogil=True)
-def gtce_parallel_decoupled_counts_b(X_0, Y_0, seed_m, seed_l, B, M_size, N, skip, max_concepts):
-    task_counts = np.zeros(seed_m.shape[0], dtype=np.int64)
-    for idx in prange(seed_m.shape[0]):
-        m = seed_m[idx]
-        lvl = seed_l[idx]
-        X_cand = gtce_extent_from_prev_b(X_0, m, lvl, B, N)
-        ok, Y_star = gtce_decoupled_intent_and_check_b(
-            X_cand, B, M_size, N, Y_0, m, lvl, -1
-        )
-        if ok:
-            sub = _gtce_dfs_count_b(
-                m + 1, X_cand, Y_star, B, M_size, N, skip, max_concepts, 1
+@njit
+def _gtce_root_children_b(X_0, Y_0, B, M_size, N, skip_levels, stop_on_fail):
+    """Generate accepted children of the root sequentially (Section 5)."""
+    max_children = M_size * N
+    child_X = np.empty((max_children, N, X_0.shape[1]), dtype=np.uint64)
+    child_Y = np.empty((max_children, M_size), dtype=np.int64)
+    child_s = np.empty(max_children, dtype=np.int64)
+    n_children = 0
+
+    for m in range(M_size):
+        lvl = Y_0[m] + 1
+        while lvl <= N:
+            X_cand = gtce_extent_from_prev_b(X_0, m, lvl, B, N)
+            status, Y_star, next_lvl = gtce_step_closure_b(
+                X_cand, B, M_size, N, Y_0, m, lvl, skip_levels
             )
-            task_counts[idx] = 1 + sub
+            if status == STATUS_ACCEPT:
+                child_X[n_children] = X_cand
+                child_Y[n_children] = Y_star
+                child_s[n_children] = m + 1
+                n_children += 1
+                lvl = next_lvl
+            elif status == STATUS_PREFIX_FAIL and stop_on_fail:
+                break
+            elif skip_levels:
+                # Lemma 4 holds after a failed prefix test too
+                lvl = gtce_intent_coord_b(X_cand, B, m, N) + 1
+            else:
+                lvl += 1
+
+    return child_X[:n_children], child_Y[:n_children], child_s[:n_children]
+
+
+@njit(parallel=True, nogil=True)
+def gtce_parallel_subtree_counts_b(child_X, child_Y, child_s, B, M_size, N,
+                                     skip_levels, stop_on_fail, max_concepts):
+    n_tasks = child_s.shape[0]
+    task_counts = np.zeros(n_tasks, dtype=np.int64)
+    for idx in prange(n_tasks):
+        sub = _gtce_dfs_count_b(
+            child_s[idx], child_X[idx], child_Y[idx], B, M_size, N,
+            skip_levels, stop_on_fail, max_concepts, 1
+        )
+        task_counts[idx] = 1 + sub
     return task_counts
 
 
@@ -278,18 +350,19 @@ class FuzzyDALE:
     """
     Counts the Goedel fuzzy concepts of a context.
 
-    realisation : "S" (scalar) or "B" (bit-sliced)
-    skip_levels : use the level-skipping variant inside each subtree. The root
-                  tasks are the same as in Algorithm 1.
-    max_concepts: limits the returned count. Each parallel task applies the
-                  limit separately, so it does not bound the total work.
+    realisation  : "S" (scalar ranks) or "B" (bit-sliced)
+    skip_levels  : enable Lemma 4 (jump to y'(m_j) + 1)
+    stop_on_fail : enable Lemma 5 (break out of m_j when prefix test fails)
+    max_concepts : limits the returned count. Each parallel task applies the
+                   limit separately, so it does not bound the total work.
 
     Levels are compared exactly: two input values that differ in any floating-
     point digit are distinct levels.
     """
 
     def __init__(self, context: Context, realisation: str = "S",
-                 skip_levels: bool = False, max_concepts: int = 1000000):
+                 skip_levels: bool = True, stop_on_fail: bool = True,
+                 max_concepts: int = 1000000):
         self.G_size = len(context.obj)
         self.M_size = len(context.attrib)
         values = np.asarray(context.values, dtype=np.float64)
@@ -305,6 +378,7 @@ class FuzzyDALE:
 
         self.realisation = realisation
         self.skip_levels = bool(skip_levels)
+        self.stop_on_fail = bool(stop_on_fail)
         self.max_concepts = max_concepts
 
         # Lambda = {0, 1} union im(I), and the rank matrix R
@@ -333,7 +407,7 @@ class FuzzyDALE:
         return B
 
     def execute(self):
-        """ParallelDALE: return min(number of concepts, max_concepts)."""
+        """Return min(number of concepts, max_concepts)."""
         N, M = self.N, self.M_size
 
         # x_0 = (N, ..., N), which is the closure of the zero intent
@@ -343,30 +417,29 @@ class FuzzyDALE:
         if self.realisation == "S":
             X_0 = x0
             Y_0 = gtce_intent_closure_full_s(X_0, self.data, M, N)
+            child_X, child_Y, child_s = _gtce_root_children_s(
+                X_0, Y_0, self.data, M, N, self.skip_levels, self.stop_on_fail
+            )
+            kernel = gtce_parallel_subtree_counts_s
         else:
             full = self._pack(np.ones(self.G_size, dtype=bool))
             X_0 = np.ascontiguousarray(np.tile(full, (N, 1)))
             Y_0 = gtce_intent_closure_full_b(X_0, self.data, M, N)
+            child_X, child_Y, child_s = _gtce_root_children_b(
+                X_0, Y_0, self.data, M, N, self.skip_levels, self.stop_on_fail
+            )
+            kernel = gtce_parallel_subtree_counts_b
 
-        # Root seeds T = {(m, l) : Y_0[m] < l <= N}
-        seeds = [(m, l) for m in range(M) for l in range(int(Y_0[m]) + 1, N + 1)]
-        if not seeds:
+        if child_s.shape[0] == 0:
             return 1
-        seed_m = np.array([s[0] for s in seeds], dtype=np.int64)
-        seed_l = np.array([s[1] for s in seeds], dtype=np.int64)
-
-        if self.realisation == "S":
-            kernel = gtce_parallel_decoupled_counts_s
-        else:
-            kernel = gtce_parallel_decoupled_counts_b
 
         # Numba's default scheduling is static. Request chunks of one task so
         # that uneven subtrees are balanced dynamically.
         old_chunk = set_parallel_chunksize(1)
         try:
             task_counts = kernel(
-                X_0, Y_0, seed_m, seed_l, self.data, M, N,
-                self.skip_levels, self.max_concepts
+                child_X, child_Y, child_s, self.data, M, N,
+                self.skip_levels, self.stop_on_fail, self.max_concepts
             )
         finally:
             set_parallel_chunksize(old_chunk)
@@ -381,12 +454,19 @@ if __name__ == "__main__":
         raise FileNotFoundError(f"Data file not found: {data_file}")
     c = Context(str(data_file))
 
+    configs = [
+        (False, False),  # naive level-by-level
+        (True, False),   # skipping only (Lemma 4)
+        (True, True),    # skipping + stopping (Algorithm 1)
+    ]
     for realisation in ("S", "B"):
-        for skip in (False, True):
-            algo = FuzzyDALE(c, realisation=realisation, skip_levels=skip)
+        for skip, stop in configs:
+            algo = FuzzyDALE(
+                c, realisation=realisation, skip_levels=skip, stop_on_fail=stop
+            )
             algo.execute()                       # JIT warm-up, not timed
             start = time.perf_counter()
             count = algo.execute()
             elapsed = time.perf_counter() - start
-            print(f"Realisation {realisation}, skip_levels={skip}: "
+            print(f"Realisation {realisation}, skip={skip}, stop={stop}: "
                   f"{count} concepts in {elapsed:.6f} s (N={algo.N})")

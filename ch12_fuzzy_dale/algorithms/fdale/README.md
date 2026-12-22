@@ -1,52 +1,53 @@
-# Fuzzy DALE ($P^G$-DALE) Implementations
+# Fuzzy DALE: parallel enumeration of Gödel fuzzy concepts
 
-This directory contains two implementations of the Parallel Gödel DALE algorithm:
-* **`f_Dale_numba.py`**: Pure-Python + Numba JIT implementation (zero manual compilation required).
-* **`f_Dale_cpp.py` + `fuzzy_dale_cpp.cpp`**: Native C++17 + OpenMP extension for maximum multi-threaded performance.
+Two implementations of the chapter's algorithm, both counting the fuzzy concepts of a context:
+
+* **`f_Dale_numba.py`**: Python with Numba (no manual compilation).
+* **`f_Dale_cpp.py` + `fuzzy_dale_cpp.cpp`**: a C++17/OpenMP extension with a thin Python driver.
+
+All commands below are run from the `ch12_fuzzy_dale` project root, with your virtual environment activated.
 
 ---
 
-## 1. Prerequisites (C++ Extension)
-
-To compile the C++ extension, you need:
-* A C++17-compatible compiler (`g++` or `clang++`) with OpenMP support (`-fopenmp`)
-* Python development headers (e.g., `python3-dev` on Ubuntu/Debian)
-* `pybind11` installed in your active Python virtual environment:
+## 1. Prerequisites
 
 ```bash
-pip install pybind11 numpy
+pip install numpy numba pybind11
 ```
 
+`numba` is needed only for the Numba version and `pybind11` only for the C++ version. The latter also needs:
+
+* a C++17 compiler with OpenMP support (the command below was tested with `g++` on Linux; Apple's `clang++` needs different OpenMP options);
+* the Python development headers (e.g. `python3-dev` on Ubuntu/Debian).
+
 ---
 
-## 2. Compiling `fuzzy_dale_cpp.cpp`
-
-From the **`algorithms/fdale/`** directory (with your virtual environment activated), compile the shared library (`.so`):
+## 2. Compiling the C++ extension
 
 ```bash
-cd algorithms/fdale
-
 g++ -O3 -march=native -fopenmp -Wall -shared -std=c++17 -fPIC \
-  \$(python -m pybind11 --includes) \
-  fuzzy_dale_cpp.cpp \
-  -o fuzzy_dale_cpp\$(python -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+  $(python -m pybind11 --includes) \
+  algorithms/fdale/fuzzy_dale_cpp.cpp \
+  -o algorithms/fdale/fuzzy_dale_cpp$(python -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
 ```
 
-*(Note: Because the compiled `.so` filename includes your specific Python version—such as `cpython-315-x86_64-linux-gnu.so`—you must re-run this command if you switch Python versions or virtual environments).*
+The name of the compiled file records the Python version (e.g. `cpython-312-x86_64-linux-gnu`), so recompile after changing Python version, and after editing the `.cpp` file.
 
 ---
 
-## 3. Running `f_Dale_cpp.py`
+## 3. Running
 
-### From the Terminal (Project Root)
-Run from the `ch12_fuzzy_dale` root directory with `util` and `algorithms/fdale` on `PYTHONPATH`:
+### From the terminal
+
+Both scripts read `data/test.csv`.
 
 ```bash
-cd /path/to/ch12_fuzzy_dale
-PYTHONPATH=util:algorithms/fdale python algorithms/fdale/f_Dale_cpp.py
+PYTHONPATH=util python algorithms/fdale/f_Dale_numba.py
+PYTHONPATH=util python algorithms/fdale/f_Dale_cpp.py
 ```
 
 ### From PyCharm
-1. Right-click the **`util`** folder in the Project sidebar -> **Mark Directory as** -> **Sources Root**.
-2. Right-click **`algorithms/fdale`** -> **Mark Directory as** -> **Sources Root** (needed if importing `f_Dale_cpp` from `main.py`).
-3. Ensure `data/test.csv` exists, then right-click **`f_Dale_cpp.py`** -> **Run 'f_Dale_cpp'**.
+
+1. Right-click **`util`** in the Project sidebar, then **Mark Directory as** → **Sources Root**.
+2. Do the same for **`algorithms/fdale`** (needed only to import these modules from elsewhere, such as `main.py`).
+3. Check that `data/test.csv` exists, then right-click either script and choose **Run**.

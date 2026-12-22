@@ -1,298 +1,40 @@
 """
-P^G-DALE: parallel enumeration (counting) of Goedel fuzzy concepts in rank space.
-Implements Algorithms 1-3 of fuzzyDale_v2.tex.
+Parallel enumeration (counting) of Goedel fuzzy concepts: C++/OpenMP kernels.
 
-Paper procedure                  Function in this file
--------------------------------  ----------------------------------------------
-ParallelDALE                     FuzzyDALE.execute
-  parallel loop over root seeds  gtce_parallel_decoupled_counts_{s,b}
-Explore                          _gtce_dfs_count_{s,b}
-CanonicalIntent                  gtce_decoupled_intent_and_check_{s,b}
-ExtentUpdate                     gtce_extent_from_prev_{s,b}
-IntentCoord                      gtce_intent_coord_{s,b}
-(full derivations)               gtce_extent_closure_full,
-                                 gtce_intent_closure_full_{s,b}
-
-Suffix _s = scalar realisation, _b = bit-sliced realisation.
-Attributes and objects are numbered from 0 here (from 1 in the paper).
-Ranks are 0..N, where N is the top truth value.
-
-skip_levels=False follows Algorithm 1 as written.
-skip_levels=True is the level-skipping variant, which is NOT yet in the paper:
-compute the pivot v first; all levels l..v give the same extent, so only v
-is tested and the loop continues at v + 1.
+Degrees are replaced by ranks 0..N. The search itself is in fuzzy_dale_cpp.cpp:
+the children of the root are generated first, then each subtree is one task.
 """
 
 import time
 from pathlib import Path
 
 import numpy as np
-from numba import njit, prange, set_parallel_chunksize
 
 from context.table import Context
 
 import fuzzy_dale_cpp  # noqa: F401  # type: ignore
 
-#import fuzzy_dale_cpp.cpython-314-x86_64-linux-gnu
-
 
 WORD = 64
 
 
-# ----------------------------------------------------------------------------
-# Shared helpers (rank space; all comparisons are exact integer comparisons)
-# ----------------------------------------------------------------------------
-@njit(inline="always")
-def godel_arrow(a, b, top):
-    """Goedel residuum on the rank chain {0, ..., top}."""
-    return top if a <= b else b
-
-
-@njit
-def gtce_extent_closure_full(Y, R, G_size, M_size, N):
-    """Down operator: X[g] = min over m of (Y[m] -> R[g, m])."""
-    X = np.empty(G_size, dtype=np.int64)
-    for g in range(G_size):
-        min_val = N
-        for m in range(M_size):
-            val = godel_arrow(Y[m], R[g, m], N)
-            if val < min_val:
-                min_val = val
-        X[g] = min_val
-    return X
-
-
-# ----------------------------------------------------------------------------
-# Realisation S: scalar rank space. R_T is the |M| x |G| rank matrix.
-# ----------------------------------------------------------------------------
-@njit
-def gtce_intent_coord_s(X, R_T, j, N):
-    """IntentCoord_S: min of R_T[j, g] over all g with X[g] > R_T[j, g]."""
-    v = N
-    for g in range(X.shape[0]):
-        r = R_T[j, g]
-        if X[g] > r and r < v:
-            v = r
-    return v
-
-
-@njit
-def gtce_intent_closure_full_s(X, R_T, M_size, N):
-    Y = np.empty(M_size, dtype=np.int64)
-    for j in range(M_size):
-        Y[j] = gtce_intent_coord_s(X, R_T, j, N)
-    return Y
-
-
-@njit
-def gtce_extent_from_prev_s(X_prev, m, lvl, R_T, N):
-    """ExtentUpdate_S: X_new[g] = min(X_prev[g], lvl -> R[g, m])."""
-    X_new = np.empty(X_prev.shape[0], dtype=np.int64)
-    for g in range(X_prev.shape[0]):
-        X_new[g] = min(X_prev[g], godel_arrow(lvl, R_T[m, g], N))
-    return X_new
-
-
-@njit
-def gtce_decoupled_intent_and_check_s(X, R_T, M_size, N, Y_curr, m_idx, lvl, pivot):
-    """
-    CanonicalIntent_S. Pass pivot = -1 if the pivot has not been computed yet;
-    the stages then run in the paper's order (prefix, pivot, suffix).
-    Y_star is complete only when the first return value is True.
-    """
-    Y_star = np.empty(M_size, dtype=np.int64)
-
-    for j in range(m_idx):                       # Stage 1: prefix
-        v = gtce_intent_coord_s(X, R_T, j, N)
-        if v != Y_curr[j]:
-            return False, Y_star
-        Y_star[j] = v
-
-    if pivot < 0:                                # Stage 2: pivot
-        pivot = gtce_intent_coord_s(X, R_T, m_idx, N)
-    if pivot != lvl:
-        return False, Y_star
-    Y_star[m_idx] = pivot
-
-    for j in range(m_idx + 1, M_size):           # Stage 3: suffix
-        Y_star[j] = gtce_intent_coord_s(X, R_T, j, N)
-    return True, Y_star
-
-
-@njit(nogil=True)
-def _gtce_dfs_count_s(k, X_curr, Y_curr, R_T, M_size, N, skip, max_concepts, curr_total):
-    """Explore: count the canonical descendants of (X_curr, Y_curr)."""
-    count = 0
-    for m in range(k, M_size):
-        lvl = Y_curr[m] + 1
-        while lvl <= N:
-            if curr_total + count >= max_concepts:
-                return count
-            X_cand = gtce_extent_from_prev_s(X_curr, m, lvl, R_T, N)
-            test_lvl = lvl
-            pivot = -1
-            if skip:
-                pivot = gtce_intent_coord_s(X_cand, R_T, m, N)
-                test_lvl = pivot                 # pivot >= lvl by closure
-            ok, Y_star = gtce_decoupled_intent_and_check_s(
-                X_cand, R_T, M_size, N, Y_curr, m, test_lvl, pivot
-            )
-            if ok:
-                count += 1
-                count += _gtce_dfs_count_s(
-                    m + 1, X_cand, Y_star, R_T, M_size, N, skip,
-                    max_concepts, curr_total + count
-                )
-            lvl = test_lvl + 1
-    return count
-
-
-@njit(parallel=True, nogil=True)
-def gtce_parallel_decoupled_counts_s(X_0, Y_0, seed_m, seed_l, R_T, M_size, N, skip, max_concepts):
-    """One parallel task per root seed; each task writes only its own counter."""
-    task_counts = np.zeros(seed_m.shape[0], dtype=np.int64)
-    for idx in prange(seed_m.shape[0]):
-        m = seed_m[idx]
-        lvl = seed_l[idx]
-        X_cand = gtce_extent_from_prev_s(X_0, m, lvl, R_T, N)
-        ok, Y_star = gtce_decoupled_intent_and_check_s(
-            X_cand, R_T, M_size, N, Y_0, m, lvl, -1
-        )
-        if ok:
-            sub = _gtce_dfs_count_s(
-                m + 1, X_cand, Y_star, R_T, M_size, N, skip, max_concepts, 1
-            )
-            task_counts[idx] = 1 + sub
-    return task_counts
-
-
-# ----------------------------------------------------------------------------
-# Realisation B: bit-sliced.
-#   B[j, k, :] = bitset {g : R[g, j] >= k + 1}
-#   X[k, :]    = bitset {g : x_g   >= k + 1}
-# ----------------------------------------------------------------------------
-@njit
-def gtce_intent_coord_b(X, B, j, N):
-    """IntentCoord_B: form D = {g : x_g > R[g, j]}, then count layers containing D."""
-    n_words = X.shape[1]
-    D = np.zeros(n_words, dtype=np.uint64)
-    for k in range(N):
-        for w in range(n_words):
-            D[w] |= X[k, w] & ~B[j, k, w]
-    v = 0
-    for k in range(N):
-        for w in range(n_words):
-            if D[w] & ~B[j, k, w]:
-                return v                         # monotone: later layers fail too
-        v += 1
-    return v
-
-
-@njit
-def gtce_intent_closure_full_b(X, B, M_size, N):
-    Y = np.empty(M_size, dtype=np.int64)
-    for j in range(M_size):
-        Y[j] = gtce_intent_coord_b(X, B, j, N)
-    return Y
-
-
-@njit
-def gtce_extent_from_prev_b(X_prev, m, lvl, B, N):
-    """ExtentUpdate_B: X_new^(k) = X_prev^(k) AND B_m^(min(k, lvl))."""
-    X_new = np.empty_like(X_prev)
-    for k in range(N):
-        b = min(k + 1, lvl) - 1
-        for w in range(X_prev.shape[1]):
-            X_new[k, w] = X_prev[k, w] & B[m, b, w]
-    return X_new
-
-
-@njit
-def gtce_decoupled_intent_and_check_b(X, B, M_size, N, Y_curr, m_idx, lvl, pivot):
-    """CanonicalIntent_B (same contract as the scalar version)."""
-    Y_star = np.empty(M_size, dtype=np.int64)
-
-    for j in range(m_idx):
-        v = gtce_intent_coord_b(X, B, j, N)
-        if v != Y_curr[j]:
-            return False, Y_star
-        Y_star[j] = v
-
-    if pivot < 0:
-        pivot = gtce_intent_coord_b(X, B, m_idx, N)
-    if pivot != lvl:
-        return False, Y_star
-    Y_star[m_idx] = pivot
-
-    for j in range(m_idx + 1, M_size):
-        Y_star[j] = gtce_intent_coord_b(X, B, j, N)
-    return True, Y_star
-
-
-@njit(nogil=True)
-def _gtce_dfs_count_b(k, X_curr, Y_curr, B, M_size, N, skip, max_concepts, curr_total):
-    count = 0
-    for m in range(k, M_size):
-        lvl = Y_curr[m] + 1
-        while lvl <= N:
-            if curr_total + count >= max_concepts:
-                return count
-            X_cand = gtce_extent_from_prev_b(X_curr, m, lvl, B, N)
-            test_lvl = lvl
-            pivot = -1
-            if skip:
-                pivot = gtce_intent_coord_b(X_cand, B, m, N)
-                test_lvl = pivot
-            ok, Y_star = gtce_decoupled_intent_and_check_b(
-                X_cand, B, M_size, N, Y_curr, m, test_lvl, pivot
-            )
-            if ok:
-                count += 1
-                count += _gtce_dfs_count_b(
-                    m + 1, X_cand, Y_star, B, M_size, N, skip,
-                    max_concepts, curr_total + count
-                )
-            lvl = test_lvl + 1
-    return count
-
-
-@njit(parallel=True, nogil=True)
-def gtce_parallel_decoupled_counts_b(X_0, Y_0, seed_m, seed_l, B, M_size, N, skip, max_concepts):
-    task_counts = np.zeros(seed_m.shape[0], dtype=np.int64)
-    for idx in prange(seed_m.shape[0]):
-        m = seed_m[idx]
-        lvl = seed_l[idx]
-        X_cand = gtce_extent_from_prev_b(X_0, m, lvl, B, N)
-        ok, Y_star = gtce_decoupled_intent_and_check_b(
-            X_cand, B, M_size, N, Y_0, m, lvl, -1
-        )
-        if ok:
-            sub = _gtce_dfs_count_b(
-                m + 1, X_cand, Y_star, B, M_size, N, skip, max_concepts, 1
-            )
-            task_counts[idx] = 1 + sub
-    return task_counts
-
-
-# ----------------------------------------------------------------------------
-# Driver
-# ----------------------------------------------------------------------------
 class FuzzyDALE:
     """
     Counts the Goedel fuzzy concepts of a context.
 
-    realisation : "S" (scalar) or "B" (bit-sliced)
-    skip_levels : use the level-skipping variant inside each subtree. The root
-                  tasks are the same as in Algorithm 1.
-    max_concepts: limits the returned count. Each parallel task applies the
-                  limit separately, so it does not bound the total work.
+    realisation  : "S" (scalar ranks) or "B" (bit-sliced)
+    skip_levels  : resume at level y'(m_j) + 1
+    stop_on_fail : abandon m_j once the prefix test fails
+    max_concepts : limits the returned count. Each parallel task applies the
+                   limit separately, so it does not bound the total work.
 
     Levels are compared exactly: two input values that differ in any floating-
     point digit are distinct levels.
     """
 
     def __init__(self, context: Context, realisation: str = "S",
-                 skip_levels: bool = False, max_concepts: int = 1000000):
+                 skip_levels: bool = True, stop_on_fail: bool = True,
+                 max_concepts: int = 1000000):
         self.G_size = len(context.obj)
         self.M_size = len(context.attrib)
         values = np.asarray(context.values, dtype=np.float64)
@@ -308,6 +50,7 @@ class FuzzyDALE:
 
         self.realisation = realisation
         self.skip_levels = bool(skip_levels)
+        self.stop_on_fail = bool(stop_on_fail)
         self.max_concepts = max_concepts
 
         # Lambda = {0, 1} union im(I), and the rank matrix R
@@ -336,54 +79,45 @@ class FuzzyDALE:
         return B
 
     def execute(self):
-        """ParallelDALE: return min(number of concepts, max_concepts)."""
+        """Return min(number of concepts, max_concepts)."""
         N, M = self.N, self.M_size
 
-        # x_0 = (N, ..., N), which is the closure of the zero intent
-        x0 = gtce_extent_closure_full(
-            np.zeros(M, dtype=np.int64), self.R, self.G_size, M, N
+        # Root: the extent is constantly N, so the intent is the column minima
+        Y_0 = self.R.min(axis=0)
+        if self.realisation == "S":
+            X_0 = np.full(self.G_size, N, dtype=np.int64)
+            kernel = fuzzy_dale_cpp.parallel_counts_s
+        else:
+            X_0 = np.tile(self._pack(np.ones(self.G_size, dtype=bool)), (N, 1))
+            kernel = fuzzy_dale_cpp.parallel_counts_b
+
+        task_counts = kernel(
+            X_0, Y_0, self.data, M, N,
+            self.skip_levels, self.stop_on_fail, self.max_concepts
         )
-        if self.realisation == "S":
-            X_0 = x0
-            Y_0 = gtce_intent_closure_full_s(X_0, self.data, M, N)
-        else:
-            full = self._pack(np.ones(self.G_size, dtype=bool))
-            X_0 = np.ascontiguousarray(np.tile(full, (N, 1)))
-            Y_0 = gtce_intent_closure_full_b(X_0, self.data, M, N)
-
-        # Root seeds T = {(m, l) : Y_0[m] < l <= N}
-        seeds = [(m, l) for m in range(M) for l in range(int(Y_0[m]) + 1, N + 1)]
-        if not seeds:
-            return 1
-        seed_m = np.array([s[0] for s in seeds], dtype=np.int64)
-        seed_l = np.array([s[1] for s in seeds], dtype=np.int64)
-
-        if self.realisation == "S":
-            task_counts = fuzzy_dale_cpp.parallel_counts_s(
-                X_0, Y_0, seed_m, seed_l, self.data, M, N,
-                self.skip_levels, self.max_concepts
-            )
-        else:
-            task_counts = fuzzy_dale_cpp.parallel_counts_b(
-                X_0, Y_0, seed_m, seed_l, self.data, M, N,
-                self.skip_levels, self.max_concepts
-            )
-
         return min(1 + int(task_counts.sum()), self.max_concepts)
 
+
 if __name__ == "__main__":
-     # Path relative to this file, independent of the working directory
+    # Path relative to this file, independent of the working directory
     data_file = Path(__file__).resolve().parents[2] / "data" / "test.csv"
     if not data_file.is_file():
         raise FileNotFoundError(f"Data file not found: {data_file}")
     c = Context(str(data_file))
 
+    configs = [
+        (False, False),  # every level
+        (True, False),   # skipping only
+        (True, True),    # skipping and stopping
+    ]
     for realisation in ("S", "B"):
-        for skip in (False, True):
-            algo = FuzzyDALE(c, realisation=realisation, skip_levels=skip)
-            algo.execute()                       # JIT warm-up, not timed
+        for skip, stop in configs:
+            algo = FuzzyDALE(
+                c, realisation=realisation, skip_levels=skip, stop_on_fail=stop
+            )
+            algo.execute()                       # warm-up, not timed
             start = time.perf_counter()
             count = algo.execute()
             elapsed = time.perf_counter() - start
-            print(f"Realisation {realisation}, skip_levels={skip}: "
+            print(f"Realisation {realisation}, skip={skip}, stop={stop}: "
                   f"{count} concepts in {elapsed:.6f} s (N={algo.N})")
