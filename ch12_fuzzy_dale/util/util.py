@@ -12,6 +12,7 @@ class Util:
         self.attrib = context.attrib
         self._Y = len(context.attrib)
 
+    r"""Compute the fuzzy intent $e^{\uparrow}$ under the Łukasiewicz residuum $a \to b = \min(1, 1 - a + b)$."""
     def up_arrow(self, e: List[Element]) -> List[Element]:
         if not e:
             return [Element(name, 1.0) for name in self.attrib]
@@ -34,6 +35,7 @@ class Util:
 
         return intent_elements
 
+    r"""Compute the fuzzy extent $ls^{\downarrow}$ under the Łukasiewicz residuum $a \to b = \min(1, 1 - a + b)$."""
     def down_arrow(self, ls: List[Element]) -> List[Element]:
         if not ls:
             return [Element(name, 1.0) for name in self.obj]
