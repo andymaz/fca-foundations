@@ -1,4 +1,4 @@
-# Level-Wise and Parallel Enumeration (DALE and P^{DALE})
+# Level-Wise and Parallel Enumeration (DALE and P-DALE)
 
 
 Companion code for the chapter on level-wise and parallel concept enumeration in *Foundations of Formal Concept Analysis*.
