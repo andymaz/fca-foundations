@@ -1,11 +1,19 @@
-Level-Wise and Parallel Enumeration (DALE & \(P^{\mathrm{DALE}}\))
+Level-Wise and Parallel Enumeration (DALE & P^DALE)
 
 Companion code for the chapter on level-wise and parallel concept enumeration in Foundations of Formal Concept Analysis.
 
 Repository Layout
 
-Show Code
-Download diagram SVG
+• dale.py — Self-contained DALE and P^DALE (standard library only)
+• run_dale.py — CLI runner for CSV contexts
+• dale_self_contained/dale.py — Standalone bit-vector implementation
+• dale/ — Structured package with I/O and concept utilities
+	• crisp_dale/dale.py — Bit-vector DALE and P^DALE
+	• context/table.py — CSV context loader
+	• util/concept.py — Concept representation and formatting
+	• util/util.py — Fuzzy Galois operators (Łukasiewicz residuum)
+	• io/dav_11.csv — Sample binary context
+	• main.py — Package entry point
 
 Requirements
 
@@ -16,7 +24,7 @@ Usage
 
 1. Direct Bit-Vector Interface (dale.py)
 
-Import dale and parallel_dale directly without any external modules. Each object row is encoded as an integer whose most significant bit corresponds to \(m_{1}\):
+Import dale and parallel_dale directly without any external modules. Each object row is encoded as an integer whose most significant bit corresponds to m_1:
 python
 from dale import dale, parallel_dale
 
@@ -37,6 +45,6 @@ Use code with caution.
 
 Implementation Notes
 
-• Seed ordering: Seeds are stored in increasing order of attribute index so that queue positions remain aligned with the prefix masks \(P_{j}\).
+• Seed ordering: Seeds are stored in increasing order of attribute index so that queue positions remain aligned with the prefix masks P_j.
 • Root-child canonicity: In parallel_dale, each seed is tested against the top intent before exploring its subtree, preventing duplicate enumeration across workers.
 • Reproducibility: Keep language, bit-vector representation, and timing methodology identical when benchmarking sequential and parallel runs.
